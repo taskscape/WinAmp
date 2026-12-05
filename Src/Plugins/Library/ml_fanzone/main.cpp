@@ -37,10 +37,10 @@ HINSTANCE        WASABI_API_ORIG_HINST = 0;
 api_stats       *AGAVE_API_STATS       = 0;
 api_application *WASABI_API_APP        = 0;
 
-static DWORD WINAPI wa_newWndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
+static LRESULT WINAPI wa_newWndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
 {
 	if ( waProc )
-		return (DWORD)CallWindowProcW( waProc, hwnd, msg, wParam, lParam );
+		return CallWindowProcW( waProc, hwnd, msg, wParam, lParam );
 	else
 		return (DWORD)DefWindowProc( hwnd, msg, wParam, lParam );
 }

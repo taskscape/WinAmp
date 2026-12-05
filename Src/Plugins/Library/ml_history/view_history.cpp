@@ -570,7 +570,7 @@ static void doQuery(HWND hwndDlg, wchar_t *text, int dobg=1) {
 }
 
 static WNDPROC search_oldWndProc;
-static DWORD WINAPI search_newWndProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,LPARAM lParam)
+static LRESULT WINAPI search_newWndProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,LPARAM lParam)
 {
 	if(uMsg == WM_KEYDOWN && wParam == VK_DOWN)
 	{
@@ -581,7 +581,7 @@ static DWORD WINAPI search_newWndProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,LPA
 			ListView_SetItemState(hwndList,0,LVIS_FOCUSED|LVIS_SELECTED,LVIS_FOCUSED|LVIS_SELECTED);
 		}
 	}
-	return (DWORD)CallWindowProcW(search_oldWndProc,hwndDlg,uMsg,wParam,lParam);
+	return CallWindowProcW(search_oldWndProc,hwndDlg,uMsg,wParam,lParam);
 }
 
 static void exploreItemFolder(HWND hwndDlg)

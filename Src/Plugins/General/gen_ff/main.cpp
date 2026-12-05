@@ -617,7 +617,7 @@ int createMb()
 
 static HWND oldVideoWnd;
 static WNDPROC oldVideoWndProc;
-static DWORD WINAPI newVideoWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+static LRESULT WINAPI newVideoWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (uMsg == WM_USER + 0x100 && wParam == 1 && lParam)
 		return 0;

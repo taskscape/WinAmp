@@ -1423,7 +1423,11 @@ LRESULT CALLBACK Main_WndProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 		case WM_WA_MPEG_EOF:
 			return ( Main_OnWAMPEGEOF( hwnd ) ? 0 : -1L ); // sent by decode thread
 		case WM_WA_IPC:
-			return ( Main_OnIPC( hwnd, lParam, (int)(DWORD)wParam ) );
+			// wParam must stay 64-bit: many IPC messages pass pointers
+			// (e.g. IPC_REGISTER_WINAMP_IPCMESSAGE passes a char* name).
+			// Truncating it to 32 bits crashes on x64 when the pointer is
+			// later dereferenced (e.g. by _strdup in wa_register_ipc).
+			return ( Main_OnIPC( hwnd, lParam, wParam ) );
 
 			HANDLE_MSG( hwnd, WM_COMMAND, Main_OnCommand );
 			HANDLE_MSG( hwnd, WM_SYSCOMMAND, Main_OnSysCommand );

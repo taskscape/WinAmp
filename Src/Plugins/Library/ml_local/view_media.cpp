@@ -859,7 +859,7 @@ static void removeDeadFiles(HWND hwndDlg)
 }
 
 static WNDPROC search_oldWndProc;
-static DWORD WINAPI search_newWndProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+static LRESULT WINAPI search_newWndProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (uMsg == WM_KEYDOWN && wParam == VK_DOWN)
 	{

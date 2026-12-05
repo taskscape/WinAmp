@@ -13,6 +13,10 @@ Building of the Winamp desktop client is currently based around Visual Studio 20
 
 1. Use the `build_winampAll_2019.cmd` script file that makes 4 versions x86/x64 (Debug and Release). In this case, Visual Studio IDE is not required.
 2. Use the `winampAll_2019.sln` file to build and debug in Visual Studio IDE.
+3. Use the PowerShell helper scripts in the `scripts\` folder (see
+   [PowerShell helper scripts](#powershell-helper-scripts)): `build-winamp.ps1`
+   compiles the Debug and Release configurations, and `run-winamp.ps1` launches
+   the release build of `winamp.exe`.
 
 ### Dependencies
 
@@ -253,3 +257,57 @@ Each configuration writes an error summary to `build_<platform>_<config>.log`
 at the repository root. The final binaries land in `Build\Winamp_<platform>_<config>\`
 (`winamp.exe` plus plugins, system `.w5s` components, shared DLLs and the Qt
 runtime deployed by `windeployqt`).
+
+### PowerShell helper scripts
+
+The `scripts\` folder contains two PowerShell scripts that wrap
+`build_with_vs2026.cmd` for the two most common tasks: compiling and running
+the player. Both scripts must be started from the repository root (or any
+directory - they resolve their own location) with an execution policy that
+allows local scripts, e.g.:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-winamp.ps1
+```
+
+#### Compiling: `scripts\build-winamp.ps1`
+
+Compiles Winamp in the **Debug** and **Release** configurations for **x86 and
+x64** by delegating to `build_with_vs2026.cmd`, which also performs all
+pre-compilation steps (vcpkg packages, Qt 5.15.2 kits, Qt VS Tools targets,
+libvpx/libmpg123, libdiscid) on first run. Use it from the repository root:
+
+```powershell
+.\scripts\build-winamp.ps1                                # x86 + x64, Debug + Release
+.\scripts\build-winamp.ps1 -Platform x64                  # x64 Debug + Release only
+.\scripts\build-winamp.ps1 -Configuration Release         # both platforms, Release only
+.\scripts\build-winamp.ps1 -Platform x86 -Configuration Debug
+```
+
+Accepted parameters:
+
+| Parameter | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `-Platform` | `x86`, `x64` | both | Platform(s) to build |
+| `-Configuration` | `Debug`, `Release` | both | Configuration(s) to build |
+
+Only `Debug` and `Release` are accepted, so no other configuration can be
+requested by accident. Each configuration writes the same
+`build_<platform>_<config>.log` error summary as the batch script, and the
+binaries land in `Build\Winamp_<platform>_<config>\`. The script fails
+non-zero if any requested configuration did not build.
+
+#### Running: `scripts\run-winamp.ps1`
+
+Runs the **release** build of the player, `winamp.exe` from
+`Build\Winamp_x64_Release` (x64 is the default):
+
+```powershell
+.\scripts\run-winamp.ps1                     # run the x64 Release build
+.\scripts\run-winamp.ps1 -Platform x86       # run the x86 Release build
+.\scripts\run-winamp.ps1 -Arguments "C:\Music\song.mp3"   # pass arguments to winamp.exe
+```
+
+If the release executable is not there yet, the script exits with an error
+pointing at the build command; add `-BuildIfMissing` to build the Release
+configuration for that platform first and then launch it.

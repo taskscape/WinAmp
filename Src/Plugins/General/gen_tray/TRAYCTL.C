@@ -966,7 +966,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 	}
 
 	{
-	int ret = (int)CallWindowProc(lpWndProcOld,hwnd,message,wParam,lParam);
+	// LRESULT must stay 64-bit: forwarded messages can return pointers
+	// (e.g. WM_WA_IPC/IPC_GET_GENSKINBITMAP returns a char* font name).
+	// Truncating to int corrupts the pointer on x64 and crashes callers
+	// such as gen_ml's CreateFontA.
+	LRESULT ret = CallWindowProc(lpWndProcOld,hwnd,message,wParam,lParam);
 
 		// do this after passing the main batch of messages onto Winamp/rest of the subclass chain so
 		// that Winamp will restore its tray icon first and then we do ours (otherwise it looks silly)
