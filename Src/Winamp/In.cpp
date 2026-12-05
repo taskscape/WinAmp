@@ -483,7 +483,13 @@ extern "C" int g_need_trusted_dsp = 0;
 int in_open(const wchar_t* fn)
 {
 	in_mod = in_setmod(fn);
-	if ( (int)in_mod <= 0 ) return (!in_mod ? 1 : *(int*)in_mod);
+	// On 64-bit, In_Module pointers live above the 32-bit range, so they must
+	// never be narrowed to int for these checks. The only negative sentinel
+	// in_setmod can return is (In_Module*)-31337 (no usable output plugin).
+	if ( !in_mod )
+		return 1;
+	if ( in_mod == (In_Module*)(intptr_t)-31337 )
+		return -31337;
 	sa_setthread(config_sa);
 	in_setvol(config_volume);
 	in_setpan(config_pan);
