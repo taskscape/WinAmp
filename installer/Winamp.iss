@@ -74,7 +74,7 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "Winamp.ini,Winamp.m3u,Wi
 
 [Icons]
 Name: "{group}\Winamp"; Filename: "{app}\winamp.exe"; WorkingDir: "{app}"
-Name: "{group}\What's new?"; Filename: "{app}\whatsnew.txt"
+Name: "{group}\What's new"; Filename: "{app}\whatsnew.txt"
 Name: "{autodesktop}\Winamp"; Filename: "{app}\winamp.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
