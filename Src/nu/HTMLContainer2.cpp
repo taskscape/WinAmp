@@ -97,7 +97,7 @@ typedef struct __LIBHDR
 	size_t	size;
 } LIBHDR;
 
-typedef struct __LIBWININET
+struct LIBWININET
 {
 	LIBHDR hdr;
 
@@ -111,9 +111,9 @@ typedef struct __LIBWININET
 		lib->InternetCrackUrl = (LIBWININET::INTERNETCRACKURL)GetProcAddress(pHdr->hMod, "InternetCrackUrlW");
 		return TRUE;
 	}
-} LIBWININET;
+};
 
-typedef struct __LIBURLMON
+struct LIBURLMON
 {	
 	LIBHDR hdr;
 
@@ -130,7 +130,7 @@ typedef struct __LIBURLMON
 		lib->CoInternetIsFeatureEnabled = (LIBURLMON::COINTERNETISFEATUREENABLED)GetProcAddress(pHdr->hMod, "CoInternetIsFeatureEnabled");
 		return TRUE;
 	}
-} LIBURLMON;
+};
 
 static LIBWININET libWininet = { { NULL, L"WinInet.dll", LIBWININET::Loader, sizeof(LIBWININET)}, NULL, };
 static LIBURLMON libUrlmon = { { NULL, L"UrlMon.dll", LIBURLMON::Loader, sizeof(LIBURLMON)}, NULL, };

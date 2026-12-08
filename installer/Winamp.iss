@@ -69,11 +69,7 @@ Name: "assoc_video"; Description: "Make Winamp the default player for &video fil
 Name: "assoc_playlist"; Description: "Make Winamp the default player for &playlists"; GroupDescription: "File associations:"
 
 [Files]
-; User-editable state: ship defaults, but never clobber settings or playlists
-; from an earlier installation (SecureNotes appsettings.json pattern).
-Source: "{#PayloadDir}\Winamp.ini"; DestDir: "{app}"; Flags: onlyifdoesntexist
-Source: "{#PayloadDir}\Winamp.m3u"; DestDir: "{app}"; Flags: onlyifdoesntexist
-Source: "{#PayloadDir}\Winamp.m3u8"; DestDir: "{app}"; Flags: onlyifdoesntexist
+; Winamp manages these files at runtime. Exclude them from the installer payload.
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "Winamp.ini,Winamp.m3u,Winamp.m3u8,Winamp.q1"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

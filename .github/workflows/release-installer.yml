@@ -128,12 +128,13 @@ jobs:
           "$hash  $($installer.Name)" | Set-Content -LiteralPath $hashFile -Encoding ascii
           Write-Host "SHA-256: $hash  $($installer.Name)"
           "path=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          "name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          $artifactRef = $env:GITHUB_REF_NAME -replace '[^a-zA-Z0-9._-]', '-'
+          "name=winamp-x64-installer-$artifactRef" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: winamp-x64-installer-${{ github.ref_name }}
+          name: ${{ steps.artifact.outputs.name }}
           path: |
             ${{ steps.artifact.outputs.path }}
             ${{ steps.artifact.outputs.path }}.sha256
