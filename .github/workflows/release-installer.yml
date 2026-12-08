@@ -1,0 +1,161 @@
+# ============================================================================
+# Release Winamp installer
+#
+# Builds the x64 Release desktop client and its Inno Setup installer when a
+# version tag (v*) is pushed, and publishes a GitHub release with the setup
+# program and its SHA-256 checksum.
+#
+# Requirements honored by the pipeline:
+#   - The tag must point at a commit on main (verified below).
+#   - The installer version comes from the built winamp.exe (see
+#     installer\Winamp.iss); the tag is only used for the release name.
+#
+# The build is driven by the same scripts used locally:
+#   scripts\build-winamp.ps1      -> Build\Winamp_x64_Release\
+#   scripts\build-installer.ps1   -> Build\installer\Winamp-<version>-x64-Setup.exe
+#
+# build_with_vs2026.cmd is idempotent, so caching Dependencies\ (Qt kits,
+# vcpkg packages and tools - hours of work on a cold runner) skips every
+# step whose output already exists.
+# ============================================================================
+
+name: Release Winamp installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-installer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build x64 installer and publish release
+    runs-on: windows-2025
+    timeout-minutes: 300
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag points at a commit on main
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git merge-base --is-ancestor "$env:GITHUB_SHA" "origin/main"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Tag '$env:GITHUB_REF_NAME' points at a commit that is not on main. Refusing to release."
+          }
+          Write-Host "Tag '$env:GITHUB_REF_NAME' is on main ($env:GITHUB_SHA)."
+
+      # build_with_vs2026.cmd populates each subdirectory only when its output
+      # is missing, so a restored cache short-circuits vcpkg package builds
+      # and the Qt kit downloads entirely.
+      - name: Cache build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            Dependencies/Qt
+            Dependencies/QtMsBuild
+            Dependencies/vcpkg
+            Dependencies/libvpx_v1.8.2_msvc16
+            Dependencies/libmpg123
+            Dependencies/libdiscid-0.6.2
+          key: winamp-deps-${{ runner.os }}-${{ hashFiles('build_with_vs2026.cmd', 'vcpkg-ports/**') }}
+          restore-keys: |
+            winamp-deps-${{ runner.os }}-
+
+      - name: Build Winamp x64 Release
+        shell: pwsh
+        run: .\scripts\build-winamp.ps1 -Platform x64 -Configuration Release
+
+      - name: Verify build payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = ".\Build\Winamp_x64_Release\winamp.exe"
+          if (-not (Test-Path $exe -PathType Leaf)) {
+            throw "Build payload incomplete: $exe not found."
+          }
+          $exeVersion = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "Built winamp.exe version: $exeVersion"
+          $tagVersion = "$env:GITHUB_REF_NAME" -replace '^v', ''
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and -not $exeVersion.StartsWith($tagVersion)) {
+            Write-Host "::warning::Tag '$env:GITHUB_REF_NAME' does not match the built version '$exeVersion'. The release keeps the tag name; the installer reports the executable version."
+          }
+
+      # windows-2025 ships Inno Setup 6. Fall back to Chocolatey if the image
+      # changes, so the pipeline degrades gracefully instead of failing on a
+      # missing compiler.
+      - name: Ensure Inno Setup is available
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if ($iscc) {
+            Write-Host "Inno Setup found: $iscc"
+          } else {
+            Write-Host "Inno Setup missing from image; installing via Chocolatey."
+            choco install innosetup --yes --no-progress --limit-output
+            if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed to install Inno Setup." }
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: .\scripts\build-installer.ps1
+
+      - name: Write SHA-256 checksum
+        id: artifact
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem ".\Build\installer\Winamp-*-x64-Setup.exe" |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $installer) { throw "Installer executable not found in Build\installer." }
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
+          $hashFile = "$($installer.FullName).sha256"
+          "$hash  $($installer.Name)" | Set-Content -LiteralPath $hashFile -Encoding ascii
+          Write-Host "SHA-256: $hash  $($installer.Name)"
+          "path=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winamp-x64-installer-${{ github.ref_name }}
+          path: |
+            ${{ steps.artifact.outputs.path }}
+            ${{ steps.artifact.outputs.path }}.sha256
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winamp-build-logs-${{ github.run_id }}
+          path: |
+            build_*.log
+            Build/**/*.log
+          if-no-files-found: ignore
+
+      - name: Create GitHub release
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Winamp ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.artifact.outputs.path }}
+            ${{ steps.artifact.outputs.path }}.sha256
